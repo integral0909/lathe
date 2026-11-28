@@ -124,10 +124,23 @@ impl Ram {
     pub fn code_page(&mut self, off: usize) -> &mut DecodedPage {
         let page = off >> PAGE_SHIFT;
         if self.code[page].is_none() {
-            self.code[page] = Some(Box::new([EMPTY; SLOTS]));
+            // Build on the heap directly; a 32 KiB array on the stack would
+            // make every caller probe its stack.
+            let v: Vec<Inst> = vec![EMPTY; SLOTS];
+            let b: Box<DecodedPage> = v.into_boxed_slice().try_into().unwrap_or_else(|_| unreachable!());
+            self.code[page] = Some(b);
             self.cached_pages += 1;
         }
         self.code[page].as_mut().unwrap()
+    }
+
+    /// The cached instruction at RAM offset `off`, or an empty slot.
+    #[inline(always)]
+    pub fn cached_inst(&self, off: usize) -> Inst {
+        match &self.code[off >> PAGE_SHIFT] {
+            Some(p) => p[(off & (PAGE_SIZE as usize - 1)) >> 1],
+            None => EMPTY,
+        }
     }
 
     pub fn is_cached(&self, off: usize) -> bool {

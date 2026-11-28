@@ -18,12 +18,12 @@ fn illegal() -> Result<(), Trap> {
 impl Machine {
     #[inline(always)]
     fn x(&self, r: u8) -> u64 {
-        self.hart.x[r as usize]
+        self.hart.x[(r & 31) as usize]
     }
 
     #[inline(always)]
     fn set(&mut self, r: u8, v: u64) {
-        self.hart.x[r as usize] = v;
+        self.hart.x[(r & 31) as usize] = v;
         self.hart.x[0] = 0;
     }
 

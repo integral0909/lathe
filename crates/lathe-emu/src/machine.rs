@@ -314,21 +314,45 @@ impl Machine {
     pub fn run(&mut self, limit: u64) -> Exit {
         self.end = self.cycle.saturating_add(limit);
         self.next_event = self.cycle;
-        let check_bp = !self.breakpoints.is_empty();
-        // After stopping at a breakpoint, the next run executes that
-        // instruction instead of stopping again.
-        let mut skip_bp = std::mem::take(&mut self.at_breakpoint);
+        let exit = if self.breakpoints.is_empty() {
+            self.at_breakpoint = false;
+            self.run_fast()
+        } else {
+            self.run_debug()
+        };
+        self.bus.uart.flush();
+        exit
+    }
+
+    fn run_fast(&mut self) -> Exit {
         loop {
             if self.cycle >= self.next_event {
                 if let Some(e) = self.events() {
-                    self.bus.uart.flush();
                     return e;
                 }
                 if self.wfi {
                     continue;
                 }
             }
-            if check_bp && !skip_bp && self.breakpoints.contains(&self.hart.pc) {
+            self.step();
+        }
+    }
+
+    /// The same loop with a breakpoint check before every instruction.
+    fn run_debug(&mut self) -> Exit {
+        // After stopping at a breakpoint, the next run executes that
+        // instruction instead of stopping again.
+        let mut skip_bp = std::mem::take(&mut self.at_breakpoint);
+        loop {
+            if self.cycle >= self.next_event {
+                if let Some(e) = self.events() {
+                    return e;
+                }
+                if self.wfi {
+                    continue;
+                }
+            }
+            if !skip_bp && self.breakpoints.contains(&self.hart.pc) {
                 self.at_breakpoint = true;
                 return Exit::Breakpoint;
             }
@@ -340,23 +364,36 @@ impl Machine {
     /// Execute one instruction (or take one trap).
     #[inline(always)]
     pub fn step(&mut self) {
-        let inst = match self.fetch() {
-            Ok(i) => i,
-            Err(t) => {
-                self.exception(t);
-                self.cycle += 1;
-                return;
-            }
-        };
+        let pc = self.hart.pc;
+        // Fast path: same page as the last fetch and already decoded.
+        let mut inst = ram::EMPTY;
+        if pc & !0xfff == self.fetch_vpage {
+            inst = self.bus.ram.cached_inst(self.fetch_off + (pc & 0xfff) as usize);
+        }
+        if inst.len == 0 {
+            inst = match self.fetch_slow(pc) {
+                Ok(i) => i,
+                Err(t) => {
+                    self.exception(t);
+                    self.cycle += 1;
+                    return;
+                }
+            };
+        }
         if self.trace.is_some() {
-            self.trace_inst(&inst);
+            self.trace_inst(inst);
         }
         if let Err(t) = self.exec(inst) {
-            let t =
-                if t.cause == cause::ILLEGAL_INST && t.tval == 0 { Trap::new(t.cause, self.inst_bits()) } else { t };
-            self.exception(t);
+            self.exec_trap(t);
         }
         self.cycle += 1;
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn exec_trap(&mut self, t: Trap) {
+        let t = if t.cause == cause::ILLEGAL_INST && t.tval == 0 { Trap::new(t.cause, self.inst_bits()) } else { t };
+        self.exception(t);
     }
 
     /// Raw bits of the instruction at pc (for illegal-instruction tval and traces).
@@ -376,10 +413,12 @@ impl Machine {
         }
     }
 
-    fn trace_inst(&mut self, inst: &Inst) {
+    #[cold]
+    #[inline(never)]
+    fn trace_inst(&mut self, inst: Inst) {
         let pc = self.hart.pc;
         let raw = self.inst_bits();
-        let text = lathe_isa::disasm(inst, pc, lathe_isa::Style::default());
+        let text = lathe_isa::disasm(&inst, pc, lathe_isa::Style::default());
         let width = if inst.len == 2 { format!("    {:04x}", raw) } else { format!("{:08x}", raw) };
         let prv = self.hart.prv.letter();
         let cycle = self.cycle;
@@ -465,16 +504,16 @@ impl Machine {
         self.wfi
     }
 
-    #[inline(always)]
-    fn fetch(&mut self) -> Result<Inst, Trap> {
-        let pc = self.hart.pc;
+    /// Translate pc, then return the cached decoding or decode and cache it.
+    #[cold]
+    #[inline(never)]
+    fn fetch_slow(&mut self, pc: u64) -> Result<Inst, Trap> {
         let off = if pc & !0xfff == self.fetch_vpage {
             self.fetch_off + (pc & 0xfff) as usize
         } else {
             self.fetch_translate(pc)?
         };
-        let slot = ((pc & 0xfff) >> 1) as usize;
-        let inst = self.bus.ram.code_page(off)[slot];
+        let inst = self.bus.ram.cached_inst(off);
         if inst.len != 0 {
             return Ok(inst);
         }
