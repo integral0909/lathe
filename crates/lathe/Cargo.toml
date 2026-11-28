@@ -17,3 +17,4 @@ lathe-isa = { path = "../lathe-isa" }
 lathe-elf = { path = "../lathe-elf" }
 lathe-asm = { path = "../lathe-asm" }
 lathe-emu = { path = "../lathe-emu" }
+lathe-gdb = { path = "../lathe-gdb" }

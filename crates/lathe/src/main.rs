@@ -25,6 +25,7 @@ RUN OPTIONS:
     --raw                    treat the program as a raw binary
     --load-addr <addr>       load address for raw binaries (default 0x80000000)
     --bootargs <text>        /chosen/bootargs in the device tree
+    --gdb <port>             wait for a GDB connection on 127.0.0.1:<port>
     --stats                  print instruction count and speed on exit
     -c, --compress           when running a .s file, assemble with compression
 
@@ -185,6 +186,7 @@ fn cmd_run(args: &mut Args) -> Result<u8, String> {
     let mut load_addr = 0x8000_0000u64;
     let mut stats = false;
     let mut compress = false;
+    let mut gdb_port: Option<u16> = None;
     let mut disk_path = None;
     while let Some(a) = args.next() {
         match a.as_str() {
@@ -196,6 +198,7 @@ fn cmd_run(args: &mut Args) -> Result<u8, String> {
             "--raw" => raw = true,
             "--load-addr" => load_addr = parse_num(&args.value("--load-addr")?)?,
             "--bootargs" => cfg.bootargs = args.value("--bootargs")?,
+            "--gdb" => gdb_port = Some(args.value("--gdb")?.parse().map_err(|_| "bad port number")?),
             "--stats" => stats = true,
             "-c" | "--compress" => compress = true,
             f if f.starts_with('-') => return Err(format!("unknown option `{f}`")),
@@ -235,7 +238,10 @@ fn cmd_run(args: &mut Args) -> Result<u8, String> {
         m.input = Some(rx);
     }
     let start = Instant::now();
-    let exit = m.run(limit);
+    let exit = match gdb_port {
+        Some(port) => lathe_gdb::serve(&mut m, port, limit).map_err(|e| format!("gdb stub: {e}"))?,
+        None => m.run(limit),
+    };
     let elapsed = start.elapsed();
     if let Some(t) = &mut m.trace {
         let _ = t.flush();

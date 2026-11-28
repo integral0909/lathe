@@ -5,6 +5,7 @@ members = [
     "crates/lathe-elf",
     "crates/lathe-asm",
     "crates/lathe-emu",
+    "crates/lathe-gdb",
     "crates/lathe",
 ]
 

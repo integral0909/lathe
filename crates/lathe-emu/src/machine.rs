@@ -97,6 +97,7 @@ pub struct Machine {
     pub input: Option<Receiver<u8>>,
     pub stop: Arc<AtomicBool>,
     pub breakpoints: Vec<u64>,
+    at_breakpoint: bool,
     pub stats: Stats,
 }
 
@@ -130,6 +131,7 @@ impl Machine {
             input: None,
             stop: Arc::new(AtomicBool::new(false)),
             breakpoints: Vec::new(),
+            at_breakpoint: false,
             stats: Stats::default(),
         };
         let dtb = m.dtb.clone();
@@ -313,7 +315,9 @@ impl Machine {
         self.end = self.cycle.saturating_add(limit);
         self.next_event = self.cycle;
         let check_bp = !self.breakpoints.is_empty();
-        let start = self.cycle;
+        // After stopping at a breakpoint, the next run executes that
+        // instruction instead of stopping again.
+        let mut skip_bp = std::mem::take(&mut self.at_breakpoint);
         loop {
             if self.cycle >= self.next_event {
                 if let Some(e) = self.events() {
@@ -324,9 +328,11 @@ impl Machine {
                     continue;
                 }
             }
-            if check_bp && self.cycle != start && self.breakpoints.contains(&self.hart.pc) {
+            if check_bp && !skip_bp && self.breakpoints.contains(&self.hart.pc) {
+                self.at_breakpoint = true;
                 return Exit::Breakpoint;
             }
+            skip_bp = false;
             self.step();
         }
     }
