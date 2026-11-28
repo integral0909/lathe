@@ -1,0 +1,26 @@
+lathe teaching kernel
+[kernel] device tree found
+[kernel] virtio disk: 2 sectors
+[kernel] Sv39 paging enabled
+[kernel] starting 5 processes
+hello: I am pid 1
+hello: sleeping, round 1
+disk: sector 0: Hello from the virtio block device.
+disk: sector 1: This line was read with the read system call.
+disk: read into kernel memory was refused
+[kernel] pid 4 (disk) exited with code 0, preempted 0 times
+fault: reading kernel memory at 0x80000000
+[kernel] pid 5 (fault) killed: load page fault at 0x80000000, pc 0x40000018
+hello: sleeping, round 2
+hello: sleeping, round 3
+spin-b: finished round 1
+hello: done
+[kernel] pid 1 (hello) exited with code 0, preempted 0 times
+spin-a: finished round 1
+spin-a: finished round 2
+spin-b: finished round 2
+spin-b: finished round 3
+[kernel] pid 3 (spin-b) exited with code 3, preempted 7 times
+spin-a: finished round 3
+[kernel] pid 2 (spin-a) exited with code 3, preempted 9 times
+[kernel] all processes finished after 16 ticks; powering off

@@ -1,5 +1,6 @@
 /target
 *.elf
 *.img
+!kernel/disk.img
 !tests/data/*.img
 .DS_Store

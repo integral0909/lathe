@@ -1,0 +1,16 @@
+Hello from the virtio block device.
+This sector is padded with comment lines so the file stays plain text.
+This sector is padded with comment lines so the file stays plain text.
+This sector is padded with comment lines so the file stays plain text.
+This sector is padded with comment lines so the file stays plain text.
+This sector is padded with comment lines so the file stays plain text.
+This sector is padded with comment lines so the file stays plain text.
+.................................................
+This line was read with the read system call.
+This sector is padded with comment lines so the file stays plain text.
+This sector is padded with comment lines so the file stays plain text.
+This sector is padded with comment lines so the file stays plain text.
+This sector is padded with comment lines so the file stays plain text.
+This sector is padded with comment lines so the file stays plain text.
+This sector is padded with comment lines so the file stays plain text.
+.......................................

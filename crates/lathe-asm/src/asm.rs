@@ -197,6 +197,8 @@ struct Parser {
     globals: HashSet<String>,
     defined: HashSet<String>,
     local_counts: RefCell<HashMap<u32, u32>>,
+    /// `.equ` symbols whose values were constant when defined.
+    consts: HashMap<String, i64>,
     errors: Vec<AsmError>,
 }
 
@@ -212,6 +214,7 @@ impl Parser {
             globals: HashSet::new(),
             defined: HashSet::new(),
             local_counts: RefCell::new(HashMap::new()),
+            consts: HashMap::new(),
             errors: Vec::new(),
         };
         p.switch(".text", None);
@@ -245,6 +248,14 @@ impl Parser {
 
     fn push(&mut self, loc: &Loc, kind: ItemKind) {
         self.sections[self.cur].items.push(Item { loc: loc.clone(), kind, size: 0 });
+    }
+
+    /// Evaluate an expression that must be known while parsing: numbers and
+    /// `.equ` symbols defined earlier with constant values.
+    fn const_value(&self, e: &Expr) -> R<i64> {
+        let hi = HashMap::new();
+        eval(e, &EvalCtx { syms: &self.consts, dot: 0, lenient: false, pcrel_hi: &hi })
+            .map_err(|e| format!("{e} (a constant is required)"))
     }
 
     fn local_name(&self, n: u32, fwd: bool) -> R<String> {
@@ -421,11 +432,14 @@ impl Parser {
                 if !self.defined.insert(name.clone()) {
                     return Err(format!("symbol `{name}` is already defined"));
                 }
+                if let Ok(v) = self.const_value(&e) {
+                    self.consts.insert(name.clone(), v);
+                }
                 self.push(loc, ItemKind::Equ(name, e));
             }
             ".align" | ".p2align" | ".balign" => {
                 let v = match ops.first() {
-                    Some(o) => const_value(&self.expr(o)?)?,
+                    Some(o) => self.const_value(&self.expr(o)?)?,
                     None => return Err(format!("{d} needs an argument")),
                 };
                 let align = if d == ".balign" {
@@ -440,7 +454,7 @@ impl Parser {
                     1u64 << v
                 };
                 let fill = match ops.get(1) {
-                    Some(o) => Some(const_value(&self.expr(o)?)? as u8),
+                    Some(o) => Some(self.const_value(&self.expr(o)?)? as u8),
                     None if in_text => None,
                     None => Some(0),
                 };
@@ -478,14 +492,14 @@ impl Parser {
             }
             ".space" | ".skip" | ".zero" => {
                 let len = match ops.first() {
-                    Some(o) => const_value(&self.expr(o)?)?,
+                    Some(o) => self.const_value(&self.expr(o)?)?,
                     None => return Err(format!("{d} needs a size")),
                 };
                 if !(0..=1 << 30).contains(&len) {
                     return Err(format!("{d} size {len} out of range"));
                 }
                 let fill = match ops.get(1) {
-                    Some(o) => const_value(&self.expr(o)?)? as u8,
+                    Some(o) => self.const_value(&self.expr(o)?)? as u8,
                     None => 0,
                 };
                 self.push(loc, ItemKind::Space { len, fill });
@@ -650,7 +664,7 @@ impl Parser {
             "csrwi" | "csrsi" | "csrci" => {
                 want(2)?;
                 let c = self.csr(ops[0])?;
-                let v = const_value(&self.expr(ops[1])?)?;
+                let v = self.const_value(&self.expr(ops[1])?)?;
                 if !(0..32).contains(&v) {
                     return Err(format!("CSR immediate {v} out of range [0, 31]"));
                 }
@@ -779,7 +793,7 @@ impl Parser {
                 want(3)?;
                 let rd = self.reg(ops[0])?;
                 let c = self.csr(ops[1])?;
-                let v = const_value(&self.expr(ops[2])?)?;
+                let v = self.const_value(&self.expr(ops[2])?)?;
                 if !(0..32).contains(&v) {
                     return Err(format!("CSR immediate {v} out of range [0, 31]"));
                 }
@@ -917,13 +931,6 @@ impl Parser {
         }
         Ok(())
     }
-}
-
-fn const_value(e: &Expr) -> R<i64> {
-    let syms = HashMap::new();
-    let hi = HashMap::new();
-    eval(e, &EvalCtx { syms: &syms, dot: 0, lenient: false, pcrel_hi: &hi })
-        .map_err(|e| format!("{e} (a constant is required)"))
 }
 
 fn upper_field(v: i64) -> R<i64> {

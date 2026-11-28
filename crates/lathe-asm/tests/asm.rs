@@ -211,3 +211,14 @@ fn roundtrip_compressed() {
     }
     assert!(expect.len() > 5000);
 }
+
+#[test]
+fn constants_in_directives() {
+    let out =
+        assemble_str("t.s", ".equ N, 3\n.equ SIZE, N * 4\n.data\n.space SIZE, 7\n.balign 1 << N\nx: .byte 1", &opts())
+            .unwrap();
+    let data = out.image.sections.iter().find(|s| s.name == ".data").unwrap();
+    assert_eq!(&data.data[..12], &[7; 12]);
+    assert_eq!(out.symbol("x"), Some(0x8000_0000 + 16));
+    assert!(err(".space LATER\n.equ LATER, 4").contains("a constant is required"));
+}
