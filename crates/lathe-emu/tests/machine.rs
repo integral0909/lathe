@@ -309,3 +309,90 @@ fn trace_output() {
     assert!(text.contains("li      a0,5"), "{text}");
     assert!(text.contains("trap: environment call from M-mode"), "{text}");
 }
+
+#[test]
+fn csr_rules() {
+    use lathe_emu::csr::addr;
+    let mut m = machine();
+    // M-mode: everything readable; read-only CSRs reject writes.
+    assert!(m.csr_read(addr::MISA).is_ok());
+    assert_eq!(m.csr_write(addr::MHARTID, 1).unwrap_err().cause, 2);
+    assert_eq!(m.csr_read(0x7c0).unwrap_err().cause, 2);
+    // mstatus keeps UXL/SXL and the S view hides M fields.
+    m.csr_write(addr::MSTATUS, u64::MAX).unwrap();
+    let ms = m.csr_read(addr::MSTATUS).unwrap();
+    assert_eq!((ms >> 32) & 0xf, 0xa);
+    let ss = m.csr_read(addr::SSTATUS).unwrap();
+    assert_eq!(ss & (1 << 3), 0, "MIE is not visible in sstatus");
+    assert_ne!(ss & (1 << 1), 0);
+    // sie/sip follow mideleg.
+    m.csr_write(addr::MIE, u64::MAX).unwrap();
+    assert_eq!(m.csr_read(addr::SIE).unwrap(), 0);
+    m.csr_write(addr::MIDELEG, u64::MAX).unwrap();
+    assert_eq!(m.csr_read(addr::SIE).unwrap(), 0x222);
+    m.csr_write(addr::SIP, u64::MAX).unwrap();
+    assert_eq!(m.csr_read(addr::SIP).unwrap() & 0x222, 0x2, "only SSIP is writable through sip");
+    // S-mode cannot see M CSRs; counters need mcounteren.
+    m.hart.prv = Priv::Supervisor;
+    assert_eq!(m.csr_read(addr::MSTATUS).unwrap_err().cause, 2);
+    assert!(m.csr_read(addr::CYCLE).is_err());
+    m.hart.csr.mcounteren = 1;
+    assert!(m.csr_read(addr::CYCLE).is_ok());
+    assert!(m.csr_read(addr::TIME).is_err());
+    // TVM traps satp.
+    m.hart.csr.mstatus |= 1 << 20;
+    assert!(m.csr_read(addr::SATP).is_err());
+    m.hart.csr.mstatus &= !(1 << 20);
+    m.csr_write(addr::SATP, (8 << 60) | 0x1234).unwrap();
+    assert_eq!(m.csr_read(addr::SATP).unwrap(), (8 << 60) | 0x1234);
+    m.csr_write(addr::SATP, 9 << 60).unwrap();
+    assert_eq!(m.csr_read(addr::SATP).unwrap(), (8 << 60) | 0x1234, "unsupported mode ignored");
+    // U-mode needs scounteren as well.
+    m.hart.prv = Priv::User;
+    assert!(m.csr_read(addr::CYCLE).is_err());
+    m.hart.csr.scounteren = 1;
+    assert!(m.csr_read(addr::CYCLE).is_ok());
+    assert!(m.csr_read(addr::SSTATUS).is_err());
+}
+
+#[test]
+fn interrupt_priority_and_delegation() {
+    use lathe_emu::csr::ip;
+    let mut m = machine();
+    m.hart.csr.mie = ip::ALL;
+    m.hart.csr.mip_sw = ip::SSIP | ip::STIP;
+    m.bus.clint.msip = true;
+    // M-mode with MIE clear: nothing is taken.
+    assert_eq!(m.pending_interrupt(), None);
+    m.hart.csr.mstatus |= 1 << 3;
+    assert_eq!(m.pending_interrupt(), Some(3), "MSI first");
+    m.bus.clint.msip = false;
+    assert_eq!(m.pending_interrupt(), Some(1), "then SSI before STI when not delegated");
+    // Delegated S interrupts are not taken in M-mode.
+    m.hart.csr.mideleg = ip::S_ALL;
+    assert_eq!(m.pending_interrupt(), None);
+    // In U-mode they are, regardless of SIE.
+    m.hart.prv = Priv::User;
+    assert_eq!(m.pending_interrupt(), Some(1));
+    m.hart.prv = Priv::Supervisor;
+    assert_eq!(m.pending_interrupt(), None, "S-mode with SIE clear");
+    m.hart.csr.mstatus |= 1 << 1;
+    assert_eq!(m.pending_interrupt(), Some(1));
+    // The machine timer beats S interrupts in S-mode.
+    m.bus.clint.mtimecmp = 0;
+    assert_eq!(m.pending_interrupt(), Some(7));
+}
+
+#[test]
+fn elf_loader_errors() {
+    let mut m = machine();
+    assert!(m.load_elf(b"not an elf").is_err());
+    let out =
+        lathe_asm::assemble_str("t.s", "nop", &lathe_asm::Options { base: 0x1000, ..Default::default() }).unwrap();
+    let e = m.load_elf(&out.elf_bytes()).unwrap_err();
+    assert!(e.contains("outside RAM"), "{e}");
+    let e = m.load_raw(&[0; 16], 0x7000_0000).unwrap_err();
+    assert!(e.contains("do not fit"), "{e}");
+    m.load_raw(&[0x13, 0, 0, 0], 0x8000_0100).unwrap();
+    assert_eq!(m.hart.pc, 0x8000_0100);
+}

@@ -133,6 +133,9 @@ pub struct Preprocessor<'a> {
     pub errors: Vec<AsmError>,
     pub out: Vec<Line>,
     depth: u32,
+    /// Symbols seen in `.equ`/`.set` so far, with their value when it was a
+    /// constant. Used by `.if`, `.ifdef` and `.ifndef`.
+    symbols: HashMap<String, Option<i64>>,
 }
 
 fn first_word(s: &str) -> &str {
@@ -198,7 +201,7 @@ pub fn split_labels(s: &str) -> (Vec<String>, &str) {
     }
 }
 
-fn const_eval(s: &str) -> Result<i64, String> {
+fn const_eval_with(s: &str, syms: &HashMap<String, i64>) -> Result<i64, String> {
     let toks = lex(s)?;
     let local = |_: u32, _: bool| -> Result<String, String> { Err("local labels are not allowed here".into()) };
     let mut p = ExprParser { toks: &toks, pos: 0, local: &local };
@@ -206,9 +209,8 @@ fn const_eval(s: &str) -> Result<i64, String> {
     if !p.at_end() {
         return Err("junk after expression".into());
     }
-    let syms = HashMap::new();
     let hi = HashMap::new();
-    eval(&e, &EvalCtx { syms: &syms, dot: 0, lenient: false, pcrel_hi: &hi })
+    eval(&e, &EvalCtx { syms, dot: 0, lenient: false, pcrel_hi: &hi })
         .map_err(|e| format!("{e} (only constants are allowed here)"))
 }
 
@@ -222,6 +224,29 @@ impl<'a> Preprocessor<'a> {
             errors: Vec::new(),
             out: Vec::new(),
             depth: 0,
+            symbols: HashMap::new(),
+        }
+    }
+
+    /// Predefine a constant symbol (the `-D` option).
+    pub fn define(&mut self, name: &str, value: i64) {
+        self.symbols.insert(name.to_string(), Some(value));
+    }
+
+    fn consts(&self) -> HashMap<String, i64> {
+        self.symbols.iter().filter_map(|(k, v)| v.map(|v| (k.clone(), v))).collect()
+    }
+
+    /// Remember a symbol defined by `.equ`/`.set` in this statement.
+    fn note_symbol(&mut self, text: &str) {
+        let w = first_word(text);
+        if !matches!(w, ".equ" | ".set" | ".equiv") {
+            return;
+        }
+        let rest = text[w.len()..].trim();
+        if let Some((name, value)) = rest.split_once(',') {
+            let v = const_eval_with(value.trim(), &self.consts()).ok();
+            self.symbols.insert(name.trim().to_string(), v);
         }
     }
 
@@ -277,7 +302,7 @@ impl<'a> Preprocessor<'a> {
                     let v = if !active {
                         false
                     } else if w == ".if" {
-                        match const_eval(line.text[3..].trim()) {
+                        match const_eval_with(line.text[3..].trim(), &self.consts()) {
                             Ok(v) => v != 0,
                             Err(e) => {
                                 self.err(&line.loc, e);
@@ -286,7 +311,7 @@ impl<'a> Preprocessor<'a> {
                         }
                     } else {
                         let name = line.text[w.len()..].trim();
-                        let def = self.macros.contains_key(name);
+                        let def = self.macros.contains_key(name) || self.symbols.contains_key(name);
                         if w == ".ifdef" {
                             def
                         } else {
@@ -360,7 +385,7 @@ impl<'a> Preprocessor<'a> {
                 }
                 ".endm" => self.err(&line.loc, ".endm without .macro"),
                 ".rept" => {
-                    let count = match const_eval(line.text[5..].trim()) {
+                    let count = match const_eval_with(line.text[5..].trim(), &self.consts()) {
                         Ok(v) if (0..=100_000).contains(&v) => v,
                         Ok(v) => {
                             self.err(&line.loc, format!(".rept count {v} out of range"));
@@ -426,6 +451,7 @@ impl<'a> Preprocessor<'a> {
                         }
                         self.expand(&m, mname, rest[mname.len()..].trim(), &line.loc);
                     } else {
+                        self.note_symbol(rest);
                         self.out.push(line.clone());
                     }
                 }
@@ -502,6 +528,8 @@ mod tests {
         assert_eq!(out, vec!["x:", "li a0, 7", "li a1, 3", "nop", "nop"]);
         let out = pp(".if 1 - 1\nbad\n.else\ngood\n.endif");
         assert_eq!(out, vec!["good"]);
+        let out = pp(".equ N, 4\n.if N * 2 == 8\nyes\n.endif\n.ifndef N\nno\n.endif\n.ifdef M\nno\n.endif");
+        assert_eq!(out, vec![".equ N, 4", "yes"]);
     }
 
     #[test]

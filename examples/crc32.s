@@ -3,9 +3,15 @@
 #
 #     lathe run examples/crc32.s --stats
 
+.ifndef LEN
     .equ LEN, 65536
+.endif
+.ifndef ROUNDS
     .equ ROUNDS, 20
+.endif
+.ifndef POLY
     .equ POLY, 0xedb88320
+.endif
 
     .text
     .globl _start

@@ -28,6 +28,10 @@ RUN OPTIONS:
     --gdb <port>             wait for a GDB connection on 127.0.0.1:<port>
     --stats                  print instruction count and speed on exit
     -c, --compress           when running a .s file, assemble with compression
+    -D <name>[=<value>]      when running a .s file, define a symbol
+    --stdin                  feed standard input to the UART even when it is
+                             not a terminal (a terminal is used automatically);
+                             end of input arrives as Ctrl-D (0x04)
 
 ASM OPTIONS:
     -o <file>                output file (default: input with .elf)
@@ -36,7 +40,9 @@ ASM OPTIONS:
     -I <dir>                 add an include directory
     --entry <symbol>         entry symbol (default _start)
     --binary                 write a flat binary instead of ELF
+    -D <name>[=<value>]      define a symbol before reading the source
     --symbols                print the symbol table
+    --listing                print addresses, bytes and source lines
 
 DISASM OPTIONS:
     --no-aliases             print base instructions instead of pseudo-instructions
@@ -139,6 +145,7 @@ fn cmd_asm(args: &mut Args) -> Result<u8, String> {
     let mut opts = Options::default();
     let mut binary = false;
     let mut symbols = false;
+    let mut listing = false;
     while let Some(a) = args.next() {
         match a.as_str() {
             "-o" => output = Some(PathBuf::from(args.value("-o")?)),
@@ -148,6 +155,8 @@ fn cmd_asm(args: &mut Args) -> Result<u8, String> {
             "--entry" => opts.entry = Some(args.value("--entry")?),
             "--binary" => binary = true,
             "--symbols" => symbols = true,
+            "--listing" => listing = true,
+            "-D" => opts.defines.push(lathe_asm::parse_define(&args.value("-D")?)?),
             f if f.starts_with('-') => return Err(format!("unknown option `{f}`")),
             f => input = Some(PathBuf::from(f)),
         }
@@ -157,6 +166,9 @@ fn cmd_asm(args: &mut Args) -> Result<u8, String> {
     let output = output.unwrap_or_else(|| input.with_extension(if binary { "bin" } else { "elf" }));
     let bytes = if binary { out.flat_binary() } else { out.elf_bytes() };
     std::fs::write(&output, bytes).map_err(|e| format!("cannot write {}: {e}", output.display()))?;
+    if listing {
+        print!("{}", out.render_listing(&mut |f| std::fs::read_to_string(f).ok()));
+    }
     if symbols {
         let mut syms = out.symbols.clone();
         syms.sort_by_key(|s| s.1);
@@ -167,10 +179,10 @@ fn cmd_asm(args: &mut Args) -> Result<u8, String> {
     Ok(0)
 }
 
-fn load_program(path: &Path, raw: bool, compress: bool) -> Result<Vec<u8>, String> {
+fn load_program(path: &Path, raw: bool, opts: &Options) -> Result<Vec<u8>, String> {
     let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("");
     if !raw && (ext == "s" || ext == "S" || ext == "asm") {
-        let opts = Options { compress, ..Options::default() };
+        let opts = opts.clone();
         let out = lathe_asm::assemble_file(path, &opts).map_err(|e| report_asm_errors(&e))?;
         return Ok(out.elf_bytes());
     }
@@ -185,8 +197,9 @@ fn cmd_run(args: &mut Args) -> Result<u8, String> {
     let mut raw = false;
     let mut load_addr = 0x8000_0000u64;
     let mut stats = false;
-    let mut compress = false;
+    let mut asm_opts = Options::default();
     let mut gdb_port: Option<u16> = None;
+    let mut force_stdin = false;
     let mut disk_path = None;
     while let Some(a) = args.next() {
         match a.as_str() {
@@ -200,7 +213,9 @@ fn cmd_run(args: &mut Args) -> Result<u8, String> {
             "--bootargs" => cfg.bootargs = args.value("--bootargs")?,
             "--gdb" => gdb_port = Some(args.value("--gdb")?.parse().map_err(|_| "bad port number")?),
             "--stats" => stats = true,
-            "-c" | "--compress" => compress = true,
+            "-c" | "--compress" => asm_opts.compress = true,
+            "-D" => asm_opts.defines.push(lathe_asm::parse_define(&args.value("-D")?)?),
+            "--stdin" => force_stdin = true,
             f if f.starts_with('-') => return Err(format!("unknown option `{f}`")),
             f => program = Some(PathBuf::from(f)),
         }
@@ -214,7 +229,7 @@ fn cmd_run(args: &mut Args) -> Result<u8, String> {
             .map_err(|e| format!("cannot open disk {}: {e}", p.display()))?;
         cfg.disk = Some(Disk::File(f));
     }
-    let bytes = load_program(&program, raw, compress)?;
+    let bytes = load_program(&program, raw, &asm_opts)?;
     let mut m = Machine::new(cfg);
     if raw || !lathe_elf::is_elf(&bytes) {
         m.load_raw(&bytes, load_addr)?;
@@ -224,16 +239,18 @@ fn cmd_run(args: &mut Args) -> Result<u8, String> {
     if trace {
         m.trace = Some(Box::new(std::io::BufWriter::new(std::io::stderr())));
     }
-    if std::io::stdin().is_terminal() {
+    if force_stdin || std::io::stdin().is_terminal() {
         let (tx, rx) = std::sync::mpsc::channel();
         std::thread::spawn(move || {
             let mut stdin = std::io::stdin();
             let mut b = [0u8; 1];
             while let Ok(1) = stdin.read(&mut b) {
                 if tx.send(b[0]).is_err() {
-                    break;
+                    return;
                 }
             }
+            // End of input reaches the guest as Ctrl-D.
+            let _ = tx.send(0x04);
         });
         m.input = Some(rx);
     }

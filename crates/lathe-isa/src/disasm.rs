@@ -172,3 +172,48 @@ mod tests {
         assert_eq!(disasm(&decode16(0x8082), 0, Style::default()), "ret");
     }
 }
+
+#[cfg(test)]
+mod more_tests {
+    use super::*;
+    use crate::op::Inst;
+
+    fn d(i: Inst) -> String {
+        disasm(&i, 0x1000, Style::default())
+    }
+
+    fn raw(i: Inst) -> String {
+        disasm(&i, 0x1000, Style { aliases: false })
+    }
+
+    #[test]
+    fn formats() {
+        assert_eq!(raw(Inst::new(Op::Ld, 10, 2, 0, -8)), "ld      a0,-8(sp)");
+        assert_eq!(raw(Inst::new(Op::Sd, 0, 2, 1, 16)), "sd      ra,16(sp)");
+        assert_eq!(raw(Inst::new(Op::Beq, 0, 10, 11, -4)), "beq     a0,a1,0xffc");
+        assert_eq!(raw(Inst::new(Op::Csrrwi, 5, 3, 0, 0x340)), "csrrwi  t0,mscratch,3");
+        assert_eq!(raw(Inst::new(Op::Csrrs, 5, 0, 0, 0x7c0)), "csrrs   t0,0x7c0,zero");
+        assert_eq!(raw(Inst::new(Op::AmoaddW, 10, 12, 11, 3)), "amoadd.w.aqrl a0,a1,(a2)");
+        assert_eq!(raw(Inst::new(Op::LrD, 10, 12, 0, 2)), "lr.d.aq a0,(a2)");
+        assert_eq!(raw(Inst::new(Op::Fence, 0, 0, 0, 0x31)), "fence   rw,w");
+        assert_eq!(raw(Inst::new(Op::SfenceVma, 0, 10, 11, 0)), "sfence.vma a0,a1");
+        assert_eq!(raw(Inst::new(Op::Auipc, 10, 0, 0, -4096)), "auipc   a0,0xfffff");
+        assert_eq!(raw(Inst::illegal(0xffff_ffff, 4)), ".word   0xffffffff");
+        assert_eq!(raw(Inst::illegal(0, 2)), ".half   0x0000");
+    }
+
+    #[test]
+    fn aliases() {
+        assert_eq!(d(Inst::new(Op::Xori, 10, 11, 0, -1)), "not     a0,a1");
+        assert_eq!(d(Inst::new(Op::Sub, 10, 0, 11, 0)), "neg     a0,a1");
+        assert_eq!(d(Inst::new(Op::Sltiu, 10, 11, 0, 1)), "seqz    a0,a1");
+        assert_eq!(d(Inst::new(Op::Bge, 0, 0, 11, 8)), "blez    a1,0x1008");
+        assert_eq!(d(Inst::new(Op::Blt, 0, 0, 11, 8)), "bgtz    a1,0x1008");
+        assert_eq!(d(Inst::new(Op::Jal, 1, 0, 0, 16)), "jal     0x1010");
+        assert_eq!(d(Inst::new(Op::Jalr, 1, 5, 0, 0)), "jalr    t0");
+        assert_eq!(d(Inst::new(Op::Csrrw, 0, 5, 0, 0x305)), "csrw    mtvec,t0");
+        assert_eq!(d(Inst::new(Op::Csrrs, 10, 0, 0, 0xc01)), "rdtime  a0");
+        assert_eq!(d(Inst::new(Op::Addiw, 10, 11, 0, 0)), "sext.w  a0,a1");
+        assert_eq!(d(Inst::new(Op::Fence, 0, 0, 0, 0xff)), "fence");
+    }
+}

@@ -103,6 +103,20 @@ pub struct Output {
     pub image: elf::Image,
     /// Symbol table (name, value) including locals, for listings.
     pub symbols: Vec<(String, u64)>,
+    /// What each source statement produced, in address order per section.
+    pub listing: Vec<ListEntry>,
+}
+
+/// One line of an assembly listing.
+#[derive(Clone, Debug)]
+pub struct ListEntry {
+    pub addr: u64,
+    /// Bytes produced (empty for `.bss`).
+    pub bytes: Vec<u8>,
+    /// Size in memory (differs from `bytes.len()` in `.bss`).
+    pub size: u64,
+    pub file: String,
+    pub line: u32,
 }
 
 fn canonical(name: &str) -> (String, Group, u64, bool) {
@@ -1066,6 +1080,7 @@ pub fn assemble_lines(lines: &[Line], opts: &Options) -> Result<Output, Vec<AsmE
 
     let mut out_sections = Vec::new();
     let mut rvc_used = false;
+    let mut list = Vec::new();
     for s in &sections {
         let mut data = Vec::new();
         let mut size = 0u64;
@@ -1073,6 +1088,7 @@ pub fn assemble_lines(lines: &[Line], opts: &Options) -> Result<Output, Vec<AsmE
             let pc = (s.base + size) as i64;
             let cx = EvalCtx { syms: &syms, dot: pc, lenient: false, pcrel_hi: &pcrel_hi };
             let start = size;
+            let data_start = data.len();
             match &item.kind {
                 ItemKind::Label(_) | ItemKind::Equ(..) => {}
                 ItemKind::Inst(ai) => {
@@ -1115,6 +1131,15 @@ pub fn assemble_lines(lines: &[Line], opts: &Options) -> Result<Output, Vec<AsmE
                     }
                     size += pad;
                 }
+            }
+            if size != start {
+                list.push(ListEntry {
+                    addr: s.base + start,
+                    bytes: if s.nobits { Vec::new() } else { data[data_start..].to_vec() },
+                    size: size - start,
+                    file: item.loc.file.to_string(),
+                    line: item.loc.line,
+                });
             }
             if s.nobits
                 && size != start
@@ -1205,6 +1230,7 @@ pub fn assemble_lines(lines: &[Line], opts: &Options) -> Result<Output, Vec<AsmE
             symbols,
         },
         symbols: listing,
+        listing: list,
     })
 }
 

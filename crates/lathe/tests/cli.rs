@@ -104,3 +104,43 @@ fn usage_errors() {
     let out = lathe().args(["run", "x.s", "--mem", "12"]).output().unwrap();
     assert!(String::from_utf8_lossy(&out.stderr).contains("memory size"));
 }
+
+#[test]
+fn piped_stdin_reaches_the_uart() {
+    use std::io::Write;
+    use std::process::Stdio;
+    let mut child = lathe()
+        .arg("run")
+        .arg(repo("examples/upper.s"))
+        .args(["--stdin", "-n", "100000000"])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    child.stdin.take().unwrap().write_all(b"abc xyz\n").unwrap();
+    let out = child.wait_with_output().unwrap();
+    assert_eq!(out.status.code(), Some(0));
+    assert_eq!(String::from_utf8_lossy(&out.stdout), "ABC XYZ\nbytes: 8\n");
+}
+
+#[test]
+fn listing_and_defines() {
+    let out = lathe()
+        .arg("asm")
+        .arg(repo("examples/sieve.s"))
+        .args(["-o"])
+        .arg(tmp("s.elf"))
+        .args(["--listing", "-D", "N=1000"])
+        .output()
+        .unwrap();
+    assert!(out.status.success());
+    let text = String::from_utf8_lossy(&out.stdout);
+    assert!(text.contains("<_start>:"), "{text}");
+    assert!(text.contains("la      sp, stack_top"), "{text}");
+    assert!(text.contains("(1000 bytes)"), "{text}");
+    let out =
+        lathe().arg("run").arg(repo("examples/sieve.s")).args(["-D", "N=1000", "-D", "ROUNDS=1"]).output().unwrap();
+    assert_eq!(String::from_utf8_lossy(&out.stdout), "primes below 1000: 168\n");
+    let out = lathe().arg("asm").arg(repo("examples/sieve.s")).args(["-D", "9x=1"]).output().unwrap();
+    assert!(String::from_utf8_lossy(&out.stderr).contains("bad symbol name"));
+}

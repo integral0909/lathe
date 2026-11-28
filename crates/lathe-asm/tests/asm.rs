@@ -222,3 +222,89 @@ fn constants_in_directives() {
     assert_eq!(out.symbol("x"), Some(0x8000_0000 + 16));
     assert!(err(".space LATER\n.equ LATER, 4").contains("a constant is required"));
 }
+
+#[test]
+fn directives() {
+    // .option push/pop around a compressed region.
+    let b = text_words(".option push\n.option rvc\nli a0, 1\n.option pop\nli a0, 1", &opts());
+    assert_eq!(b.len(), 6);
+    // Custom section with flags lands after .data.
+    let out = assemble_str("t.s", ".section .mydata, \"aw\"\nv: .word 7\n.data\nd: .word 1", &opts()).unwrap();
+    let names: Vec<&str> = out.image.sections.iter().map(|s| s.name.as_str()).collect();
+    assert_eq!(names, vec![".text", ".data", ".mydata"]);
+    // .rept with a constant count, .set, .globl, .zero, .quad, .short.
+    let out = assemble_str(
+        "t.s",
+        ".set COUNT, 3\n.globl _start\n_start:\n.rept COUNT\nnop\n.endr\n.data\n.zero 2\n.short 0x1234\n.quad 1",
+        &opts(),
+    );
+    // The preprocessor knows constant .set/.equ values, so .rept can use them.
+    assert_eq!(out.unwrap().image.sections[0].data.len(), 12);
+    let out = assemble_str(".", ".rept 3\nnop\n.endr", &opts()).unwrap();
+    assert_eq!(out.image.sections[0].data.len(), 12);
+    let out = assemble_str("t.s", ".data\n.zero 2\n.short 0x1234\n.quad 1\n.2byte 5", &opts()).unwrap();
+    let d = &out.image.sections.iter().find(|s| s.name == ".data").unwrap().data;
+    assert_eq!(d, &[0, 0, 0x34, 0x12, 1, 0, 0, 0, 0, 0, 0, 0, 5, 0]);
+    // .p2align in text pads with nops.
+    let b = text_words("nop\n.p2align 3\nnop", &opts());
+    assert_eq!(b.len(), 12);
+    assert_eq!(&b[4..8], &0x13u32.to_le_bytes());
+    // Global symbols are marked in the ELF symbol table.
+    let out = assemble_str("t.s", ".globl f\nf: ret\ng: ret", &opts()).unwrap();
+    let elf = lathe_elf::parse(&out.elf_bytes()).unwrap();
+    assert_eq!(elf.symbol("f").unwrap().bind, lathe_elf::STB_GLOBAL);
+    assert_eq!(elf.symbol("g").unwrap().bind, lathe_elf::STB_LOCAL);
+    assert!(err(".globl nothere").contains("never defined"));
+    assert!(err(".endm").contains(".endm without .macro"));
+    assert!(err(".if 1\nnop").contains(".if without .endif"));
+    assert!(err(".include \"missing.s\"").contains("cannot find include file"));
+    assert!(err(".option frob").contains("unknown option"));
+    assert!(err(".balign 3").contains("not a power of two"));
+}
+
+#[test]
+fn pseudo_instruction_expansions() {
+    let w = words("tail far\nfar: nop");
+    assert_eq!(decode32(w[0]), Inst::new(Op::Auipc, 6, 0, 0, 0));
+    assert_eq!(decode32(w[1]), Inst::new(Op::Jalr, 0, 6, 0, 8));
+    let w = words("lw a0, sym\nsw a0, sym, t1\nsym: .word 0");
+    assert_eq!(decode32(w[1]), Inst::new(Op::Lw, 10, 10, 0, 16));
+    assert_eq!(decode32(w[3]), Inst::new(Op::Sw, 0, 6, 10, 8));
+    let w = words("csrwi mscratch, 7\ncsrr a0, 0x340\nrdtime a1\nsfence.vma a0\nfence rw, w");
+    assert_eq!(decode32(w[0]), Inst::new(Op::Csrrwi, 0, 7, 0, 0x340));
+    assert_eq!(decode32(w[1]), Inst::new(Op::Csrrs, 10, 0, 0, 0x340));
+    assert_eq!(decode32(w[2]), Inst::new(Op::Csrrs, 11, 0, 0, 0xc01));
+    assert_eq!(decode32(w[3]), Inst::new(Op::SfenceVma, 0, 10, 0, 0));
+    assert_eq!(decode32(w[4]).imm, 0x31);
+    let w = words("jalr t0\njalr ra, 8(t1)\njalr a0, a1, -4\njr t2");
+    assert_eq!(decode32(w[0]), Inst::new(Op::Jalr, 1, 5, 0, 0));
+    assert_eq!(decode32(w[1]), Inst::new(Op::Jalr, 1, 6, 0, 8));
+    assert_eq!(decode32(w[2]), Inst::new(Op::Jalr, 10, 11, 0, -4));
+    assert_eq!(decode32(w[3]), Inst::new(Op::Jalr, 0, 7, 0, 0));
+    assert!(err("csrr a0, a1").contains("expected a CSR"));
+    assert!(err("csrwi mstatus, 40").contains("out of range [0, 31]"));
+    assert!(err("amoadd.w a0, a1, 4(a2)").contains("offset must be 0"));
+    assert!(err("addi.aq a0, a0, 1").contains("unknown instruction"));
+    assert!(err("lui a0, 0x100000").contains("upper immediate"));
+    assert!(err("fence rw, q").contains("bad fence set"));
+    assert!(err("slli a0, a0, 64").contains("shift amount 64"));
+    assert!(err("j .+0x200000").contains("jump offset"));
+}
+
+#[test]
+fn defines_and_listing() {
+    let o = Options { defines: vec![("SIZE".into(), 12)], ..opts() };
+    let src = ".ifndef SIZE\n.equ SIZE, 4\n.endif\n.data\nbuf: .space SIZE\nend:";
+    let out = assemble_str("t.s", src, &o).unwrap();
+    assert_eq!(out.symbol("end").unwrap() - out.symbol("buf").unwrap(), 12);
+    let out = assemble_str("t.s", src, &opts()).unwrap();
+    assert_eq!(out.symbol("end").unwrap() - out.symbol("buf").unwrap(), 4);
+    assert_eq!(lathe_asm::parse_define("A=0x10"), Ok(("A".to_string(), 16)));
+    assert_eq!(lathe_asm::parse_define("B"), Ok(("B".to_string(), 1)));
+    assert!(lathe_asm::parse_define("=3").is_err());
+    let out = assemble_str("t.s", "start: li a0, 5\n.data\nmsg: .ascii \"hi\"", &opts()).unwrap();
+    let text = out.render_listing(&mut |_| Some("start: li a0, 5\n.data\nmsg: .ascii \"hi\"".into()));
+    assert!(text.contains("80000000  13 05 50 00"), "{text}");
+    assert!(text.contains("<msg>:"), "{text}");
+    assert!(text.contains("68 69"), "{text}");
+}

@@ -2,9 +2,14 @@
 # A CPU-bound benchmark: byte loads and stores, branches, no traps.
 #
 #     lathe run examples/sieve.s --stats
+#     lathe run examples/sieve.s -D N=100000 -D ROUNDS=1
 
+.ifndef N
     .equ N, 2000000
+.endif
+.ifndef ROUNDS
     .equ ROUNDS, 10
+.endif
 
     .text
     .globl _start
