@@ -33,3 +33,8 @@ fn crc32() {
     let out = run_example("crc32.s", &[("ROUNDS", 1)]);
     assert_eq!(out, "crc32: 1747828570\n");
 }
+
+#[test]
+fn countdown_loop() {
+    assert_eq!(run_example("loop.s", &[("COUNT", 1000)]), "");
+}
