@@ -1,0 +1,19 @@
+[package]
+name = "lathe"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "RISC-V RV64 system emulator with its own assembler"
+
+[[bin]]
+name = "lathe"
+path = "src/main.rs"
+
+[dependencies]
+lathe-isa = { path = "../lathe-isa" }
+lathe-elf = { path = "../lathe-elf" }
+lathe-asm = { path = "../lathe-asm" }
+lathe-emu = { path = "../lathe-emu" }

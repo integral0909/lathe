@@ -3,6 +3,16 @@
 version = 3
 
 [[package]]
+name = "lathe"
+version = "0.1.0"
+dependencies = [
+ "lathe-asm",
+ "lathe-elf",
+ "lathe-emu",
+ "lathe-isa",
+]
+
+[[package]]
 name = "lathe-asm"
 version = "0.1.0"
 dependencies = [
@@ -13,6 +23,15 @@ dependencies = [
 [[package]]
 name = "lathe-elf"
 version = "0.1.0"
+
+[[package]]
+name = "lathe-emu"
+version = "0.1.0"
+dependencies = [
+ "lathe-asm",
+ "lathe-elf",
+ "lathe-isa",
+]
 
 [[package]]
 name = "lathe-isa"

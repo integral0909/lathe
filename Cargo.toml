@@ -4,6 +4,8 @@ members = [
     "crates/lathe-isa",
     "crates/lathe-elf",
     "crates/lathe-asm",
+    "crates/lathe-emu",
+    "crates/lathe",
 ]
 
 [workspace.package]
