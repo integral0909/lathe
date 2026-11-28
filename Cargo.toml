@@ -1,0 +1,24 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/lathe-isa",
+    "crates/lathe-elf",
+    "crates/lathe-asm",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.82"
+license = "MIT"
+authors = ["integral0909 <sweetdream0729@gmail.com>"]
+repository = "https://github.com/integral0909/lathe"
+
+[profile.release]
+opt-level = 3
+codegen-units = 1
+lto = "thin"
+debug = false
+
+[profile.test]
+opt-level = 2

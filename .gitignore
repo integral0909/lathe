@@ -1,0 +1,5 @@
+/target
+*.elf
+*.img
+!tests/data/*.img
+.DS_Store
