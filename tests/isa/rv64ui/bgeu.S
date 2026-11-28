@@ -1,0 +1,48 @@
+# rv64ui: conditional branch bgeu (generated case list; expected values computed independently)
+    .include "../macros.s"
+
+    RVTEST_BEGIN
+
+    TEST_BR2_OP_NOTTAKEN 2, bgeu, 0x0000000000000000, 0x0000000000000001
+    TEST_BR2_OP_NOTTAKEN 3, bgeu, 0x0000000000000000, 0xfffffffffffffffe
+    TEST_BR2_OP_NOTTAKEN 4, bgeu, 0x0000000000000000, 0x0000000000000005
+    TEST_BR2_OP_NOTTAKEN 5, bgeu, 0x0000000000000000, 0xffffffffffffffff
+    TEST_BR2_OP_TAKEN 6, bgeu, 0x0000000000000000, 0x0000000000000000
+    TEST_BR2_OP_NOTTAKEN 7, bgeu, 0x0000000000000001, 0x0000000080000000
+    TEST_BR2_OP_NOTTAKEN 8, bgeu, 0x0000000000000001, 0x7fffffffffffffff
+    TEST_BR2_OP_NOTTAKEN 9, bgeu, 0x0000000000000001, 0x8000000000000000
+    TEST_BR2_OP_NOTTAKEN 10, bgeu, 0x0000000000000001, 0xfffffffffffffffe
+    TEST_BR2_OP_TAKEN 11, bgeu, 0x0000000000000001, 0x0000000000000001
+    TEST_BR2_OP_TAKEN 12, bgeu, 0xffffffffffffffff, 0x0000000000000000
+    TEST_BR2_OP_TAKEN 13, bgeu, 0xffffffffffffffff, 0x0000000080000000
+    TEST_BR2_OP_TAKEN 14, bgeu, 0xffffffffffffffff, 0x7fffffffffffffff
+    TEST_BR2_OP_TAKEN 15, bgeu, 0xffffffffffffffff, 0xfffffffffffffffe
+    TEST_BR2_OP_TAKEN 16, bgeu, 0xffffffffffffffff, 0xffffffffffffffff
+    TEST_BR2_OP_TAKEN 17, bgeu, 0xfffffffffffffffe, 0x0000000000000001
+    TEST_BR2_OP_TAKEN 18, bgeu, 0xfffffffffffffffe, 0xfffffffffffffffe
+    TEST_BR2_OP_TAKEN 19, bgeu, 0xfffffffffffffffe, 0x0000000000000005
+    TEST_BR2_OP_TAKEN 20, bgeu, 0xfffffffffffffffe, 0x7fffffffffffffff
+    TEST_BR2_OP_TAKEN 21, bgeu, 0xfffffffffffffffe, 0xfffffffffffffffe
+    TEST_BR2_OP_TAKEN 22, bgeu, 0x7fffffffffffffff, 0x0000000000000000
+    TEST_BR2_OP_NOTTAKEN 23, bgeu, 0x7fffffffffffffff, 0xfffffffffffffffe
+    TEST_BR2_OP_TAKEN 24, bgeu, 0x7fffffffffffffff, 0x7fffffffffffffff
+    TEST_BR2_OP_NOTTAKEN 25, bgeu, 0x7fffffffffffffff, 0xffffffffffffffff
+    TEST_BR2_OP_TAKEN 26, bgeu, 0x7fffffffffffffff, 0x7fffffffffffffff
+    TEST_BR2_OP_TAKEN 27, bgeu, 0x8000000000000000, 0x7fffffffffffffff
+    TEST_BR2_OP_TAKEN 28, bgeu, 0x8000000000000000, 0x0000000000000005
+    TEST_BR2_OP_TAKEN 29, bgeu, 0x8000000000000000, 0x0000000000000001
+    TEST_BR2_OP_NOTTAKEN 30, bgeu, 0x8000000000000000, 0xffffffffffffffff
+    TEST_BR2_OP_TAKEN 31, bgeu, 0x8000000000000000, 0x8000000000000000
+    TEST_BR2_OP_NOTTAKEN 32, bgeu, 0x0000000080000000, 0x7fffffffffffffff
+    TEST_BR2_OP_TAKEN 33, bgeu, 0x0000000080000000, 0x0000000000000001
+    TEST_BR2_OP_TAKEN 34, bgeu, 0x0000000080000000, 0x0000000000000005
+    TEST_BR2_OP_NOTTAKEN 35, bgeu, 0x0000000080000000, 0x8000000000000000
+    TEST_BR2_OP_TAKEN 36, bgeu, 0x0000000080000000, 0x0000000080000000
+    TEST_BR2_OP_NOTTAKEN 37, bgeu, 0x0000000000000005, 0xfffffffffffffffe
+    TEST_BR2_OP_TAKEN 38, bgeu, 0x0000000000000005, 0x0000000000000001
+    TEST_BR2_OP_TAKEN 39, bgeu, 0x0000000000000005, 0x0000000000000000
+    TEST_BR2_OP_NOTTAKEN 40, bgeu, 0x0000000000000005, 0x8000000000000000
+    TEST_BR2_OP_TAKEN 41, bgeu, 0x0000000000000005, 0x0000000000000005
+
+    j pass
+    RVTEST_END

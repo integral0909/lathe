@@ -1,0 +1,81 @@
+# rv64ui: register-register or (generated case list; expected values computed independently)
+    .include "../macros.s"
+
+    RVTEST_BEGIN
+
+    TEST_RR_OP 2, or, 0x00ff00ff00ff00ff, 0x0000000000000000, 0x00ff00ff00ff00ff
+    TEST_RR_OP 3, or, 0x5555555555555555, 0x0000000000000000, 0x5555555555555555
+    TEST_RR_OP 4, or, 0xffffffff80000000, 0x0000000000000000, 0xffffffff80000000
+    TEST_RR_OP 5, or, 0x0000000000000003, 0x0000000000000001, 0x0000000000000003
+    TEST_RR_OP 6, or, 0xffffffffdb975321, 0x0000000000000001, 0xffffffffdb975320
+    TEST_RR_OP 7, or, 0x000000007fffffff, 0x0000000000000001, 0x000000007fffffff
+    TEST_RR_OP 8, or, 0xffffffffffffffff, 0xffffffffffffffff, 0xffffffffdb975320
+    TEST_RR_OP 9, or, 0xffffffffffffffff, 0xffffffffffffffff, 0x00ff00ff00ff00ff
+    TEST_RR_OP 10, or, 0xffffffffffffffff, 0xffffffffffffffff, 0x0000000080000000
+    TEST_RR_OP 11, or, 0xffffffffffff8002, 0x0000000000000002, 0xffffffffffff8000
+    TEST_RR_OP 12, or, 0x5555555555555557, 0x0000000000000002, 0x5555555555555555
+    TEST_RR_OP 13, or, 0x123456789abcdef2, 0x0000000000000002, 0x123456789abcdef0
+    TEST_RR_OP 14, or, 0x00ff00ff00ff00ff, 0x0000000000000003, 0x00ff00ff00ff00ff
+    TEST_RR_OP 15, or, 0x0000000000000003, 0x0000000000000003, 0x0000000000000002
+    TEST_RR_OP 16, or, 0x7fffffffffffffff, 0x0000000000000003, 0x7fffffffffffffff
+    TEST_RR_OP 17, or, 0x0000000000000007, 0x0000000000000007, 0x0000000000000002
+    TEST_RR_OP 18, or, 0xffffffffffffffff, 0x0000000000000007, 0xffffffffffffffff
+    TEST_RR_OP 19, or, 0x0000000000007fff, 0x0000000000000007, 0x0000000000007fff
+    TEST_RR_OP 20, or, 0x0000000000007fff, 0x0000000000007fff, 0x0000000000000001
+    TEST_RR_OP 21, or, 0x7fffffffffffffff, 0x0000000000007fff, 0x7fffffffffffffff
+    TEST_RR_OP 22, or, 0xffffffff80007fff, 0x0000000000007fff, 0xffffffff80000000
+    TEST_RR_OP 23, or, 0xffffffffffff8000, 0xffffffffffff8000, 0xffffffffffff8000
+    TEST_RR_OP 24, or, 0xffffffffffffffff, 0xffffffffffff8000, 0x7fffffffffffffff
+    TEST_RR_OP 25, or, 0xffffffffffff8007, 0xffffffffffff8000, 0x0000000000000007
+    TEST_RR_OP 26, or, 0x000000007fffffff, 0x000000007fffffff, 0x0000000000007fff
+    TEST_RR_OP 27, or, 0x555555557fffffff, 0x000000007fffffff, 0x5555555555555555
+    TEST_RR_OP 28, or, 0x000000007fffffff, 0x000000007fffffff, 0x0000000000000003
+    TEST_RR_OP 29, or, 0xffffffffffff8000, 0xffffffff80000000, 0xffffffffffff8000
+    TEST_RR_OP 30, or, 0xffffffff80000002, 0xffffffff80000000, 0x0000000000000002
+    TEST_RR_OP 31, or, 0xffffffff80000000, 0xffffffff80000000, 0x0000000000000000
+    TEST_RR_OP 32, or, 0xffffffff80000000, 0x0000000080000000, 0xffffffff80000000
+    TEST_RR_OP 33, or, 0x00000000ffffffff, 0x0000000080000000, 0x000000007fffffff
+    TEST_RR_OP 34, or, 0x0000000080007fff, 0x0000000080000000, 0x0000000000007fff
+    TEST_RR_OP 35, or, 0x00000000ffffffff, 0x00000000ffffffff, 0x0000000000000003
+    TEST_RR_OP 36, or, 0x00000000ffffffff, 0x00000000ffffffff, 0x0000000000000001
+    TEST_RR_OP 37, or, 0xffffffffffffffff, 0x00000000ffffffff, 0xffffffff80000000
+    TEST_RR_OP 38, or, 0x7fffffffffffffff, 0x7fffffffffffffff, 0x7fffffffffffffff
+    TEST_RR_OP 39, or, 0x7fffffffffffffff, 0x7fffffffffffffff, 0x0000000080000000
+    TEST_RR_OP 40, or, 0x7fffffffffffffff, 0x7fffffffffffffff, 0x123456789abcdef0
+    TEST_RR_OP 41, or, 0xffffffffffff8000, 0x8000000000000000, 0xffffffffffff8000
+    TEST_RR_OP 42, or, 0x8000000000000007, 0x8000000000000000, 0x0000000000000007
+    TEST_RR_OP 43, or, 0x8000000000000003, 0x8000000000000000, 0x0000000000000003
+    TEST_RR_OP 44, or, 0x5775577ddffddff5, 0x123456789abcdef0, 0x5555555555555555
+    TEST_RR_OP 45, or, 0x923456789abcdef0, 0x123456789abcdef0, 0x8000000000000000
+    TEST_RR_OP 46, or, 0xffffffffdbbfdff0, 0x123456789abcdef0, 0xffffffffdb975320
+    TEST_RR_OP 47, or, 0xffffffffdb975323, 0xffffffffdb975320, 0x0000000000000003
+    TEST_RR_OP 48, or, 0xffffffffdb975320, 0xffffffffdb975320, 0x0000000080000000
+    TEST_RR_OP 49, or, 0xffffffffdb975327, 0xffffffffdb975320, 0x0000000000000007
+    TEST_RR_OP 50, or, 0x00ff00ff00ff00ff, 0x00ff00ff00ff00ff, 0x0000000000000003
+    TEST_RR_OP 51, or, 0xffffffffdbff53ff, 0x00ff00ff00ff00ff, 0xffffffffdb975320
+    TEST_RR_OP 52, or, 0x12ff56ff9affdeff, 0x00ff00ff00ff00ff, 0x123456789abcdef0
+    TEST_RR_OP 53, or, 0x55555555d5555555, 0x5555555555555555, 0x0000000080000000
+    TEST_RR_OP 54, or, 0x55555555ffffffff, 0x5555555555555555, 0x00000000ffffffff
+    TEST_RR_OP 55, or, 0x5555555555555557, 0x5555555555555555, 0x0000000000000007
+    TEST_RR_OP 56, or, 0x0000d644fc9afbb7, 0x0000d644fc98e9b2, 0x0000000000021a07
+    TEST_RR_OP 57, or, 0xffffffedcc0b6fbf, 0xffffffedcc0b4e89, 0x000000000000273f
+    TEST_RR_OP 58, or, 0xfffffffffffd6b7e, 0x0000000638046b36, 0xfffffffffff9485a
+    TEST_RR_OP 59, or, 0xfffffffffffffffa, 0xffffffffffffffba, 0xfffffffffffffff0
+    TEST_RR_OP 60, or, 0x00191420cdfdffff, 0x00191420cdfd5f7f, 0x0000000000a0f9b5
+    TEST_RR_OP 61, or, 0xfffabdbdfe7f7fff, 0x0000bc9c723f5f7a, 0xfffa3da5ac4d3b95
+    TEST_RR_OP 62, or, 0xfffff6ffff5be7fb, 0xfffd04f6ec5be7e3, 0x004ff649b35925fb
+    TEST_RR_OP 63, or, 0x12ab67f79fffaefb, 0x12ab61d70ae686c9, 0x000026f0955d2ef2
+    TEST_RR_OP 64, or, 0xfffffffffffffcf0, 0xfffffffffffffcf0, 0x0000000000000000
+    TEST_RR_OP 65, or, 0xdc0e68c5de8678cb, 0x0000000000023889, 0xdc0e68c5de8640c3
+    TEST_RR_OP 66, or, 0xffffffff3befbd79, 0xfffffffd384b8079, 0x1c5334bb13a73d78
+    TEST_RR_OP 67, or, 0x00001f13f38f7374, 0x00000003f28b7274, 0x00001f12f10d0174
+    TEST_RR_SRC1_EQ_DEST 68, or, 0x000000000000000f, 0x000000000000000d, 0x000000000000000b
+    TEST_RR_SRC2_EQ_DEST 69, or, 0x000000000000000f, 0x000000000000000d, 0x000000000000000b
+    TEST_RR_ZERODEST 70, or, 0x000000000000000d, 0x000000000000000b
+    TEST 71
+    li x1, 0x000000000000000d
+    or x14, x1, x1
+    EXPECT x14, 0x000000000000000d
+
+    j pass
+    RVTEST_END

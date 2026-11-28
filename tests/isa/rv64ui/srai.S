@@ -1,0 +1,91 @@
+# rv64ui: register-immediate srai (generated case list; expected values computed independently)
+    .include "../macros.s"
+
+    RVTEST_BEGIN
+
+    TEST_IMM_OP 2, srai, 0x0000000000000000, 0x0000000000000000, 32
+    TEST_IMM_OP 3, srai, 0x0000000000000000, 0x0000000000000000, 31
+    TEST_IMM_OP 4, srai, 0x0000000000000000, 0x0000000000000000, 14
+    TEST_IMM_OP 5, srai, 0x0000000000000000, 0x0000000000000001, 14
+    TEST_IMM_OP 6, srai, 0x0000000000000000, 0x0000000000000001, 31
+    TEST_IMM_OP 7, srai, 0x0000000000000000, 0x0000000000000001, 33
+    TEST_IMM_OP 8, srai, 0xffffffffffffffff, 0xffffffffffffffff, 1
+    TEST_IMM_OP 9, srai, 0xffffffffffffffff, 0xffffffffffffffff, 7
+    TEST_IMM_OP 10, srai, 0xffffffffffffffff, 0xffffffffffffffff, 0
+    TEST_IMM_OP 11, srai, 0x0000000000000000, 0x0000000000000002, 33
+    TEST_IMM_OP 12, srai, 0x0000000000000000, 0x0000000000000002, 63
+    TEST_IMM_OP 13, srai, 0x0000000000000000, 0x0000000000000002, 31
+    TEST_IMM_OP 14, srai, 0x0000000000000000, 0x0000000000000003, 32
+    TEST_IMM_OP 15, srai, 0x0000000000000000, 0x0000000000000003, 7
+    TEST_IMM_OP 16, srai, 0x0000000000000000, 0x0000000000000003, 31
+    TEST_IMM_OP 17, srai, 0x0000000000000000, 0x0000000000000007, 33
+    TEST_IMM_OP 18, srai, 0x0000000000000000, 0x0000000000000007, 32
+    TEST_IMM_OP 19, srai, 0x0000000000000007, 0x0000000000000007, 0
+    TEST_IMM_OP 20, srai, 0x0000000000000000, 0x0000000000007fff, 63
+    TEST_IMM_OP 21, srai, 0x0000000000000001, 0x0000000000007fff, 14
+    TEST_IMM_OP 22, srai, 0x0000000000007fff, 0x0000000000007fff, 0
+    TEST_IMM_OP 23, srai, 0xffffffffffffffff, 0xffffffffffff8000, 33
+    TEST_IMM_OP 24, srai, 0xfffffffffffffffe, 0xffffffffffff8000, 14
+    TEST_IMM_OP 25, srai, 0xffffffffffffffff, 0xffffffffffff8000, 31
+    TEST_IMM_OP 26, srai, 0x000000003fffffff, 0x000000007fffffff, 1
+    TEST_IMM_OP 27, srai, 0x0000000000000000, 0x000000007fffffff, 63
+    TEST_IMM_OP 28, srai, 0x000000000001ffff, 0x000000007fffffff, 14
+    TEST_IMM_OP 29, srai, 0xffffffffffffffff, 0xffffffff80000000, 31
+    TEST_IMM_OP 30, srai, 0xffffffffffffffff, 0xffffffff80000000, 33
+    TEST_IMM_OP 31, srai, 0xfffffffffffe0000, 0xffffffff80000000, 14
+    TEST_IMM_OP 32, srai, 0x0000000000000000, 0x0000000080000000, 33
+    TEST_IMM_OP 33, srai, 0x0000000000000000, 0x0000000080000000, 63
+    TEST_IMM_OP 34, srai, 0x0000000001000000, 0x0000000080000000, 7
+    TEST_IMM_OP 35, srai, 0x00000000ffffffff, 0x00000000ffffffff, 0
+    TEST_IMM_OP 36, srai, 0x000000007fffffff, 0x00000000ffffffff, 1
+    TEST_IMM_OP 37, srai, 0x000000000003ffff, 0x00000000ffffffff, 14
+    TEST_IMM_OP 38, srai, 0x000000003fffffff, 0x7fffffffffffffff, 33
+    TEST_IMM_OP 39, srai, 0x7fffffffffffffff, 0x7fffffffffffffff, 0
+    TEST_IMM_OP 40, srai, 0x3fffffffffffffff, 0x7fffffffffffffff, 1
+    TEST_IMM_OP 41, srai, 0xff00000000000000, 0x8000000000000000, 7
+    TEST_IMM_OP 42, srai, 0x8000000000000000, 0x8000000000000000, 0
+    TEST_IMM_OP 43, srai, 0xffffffff80000000, 0x8000000000000000, 32
+    TEST_IMM_OP 44, srai, 0x123456789abcdef0, 0x123456789abcdef0, 0
+    TEST_IMM_OP 45, srai, 0x000000002468acf1, 0x123456789abcdef0, 31
+    TEST_IMM_OP 46, srai, 0x091a2b3c4d5e6f78, 0x123456789abcdef0, 1
+    TEST_IMM_OP 47, srai, 0xffffffffffffffff, 0xffffffffdb975320, 32
+    TEST_IMM_OP 48, srai, 0xffffffffffffffff, 0xffffffffdb975320, 33
+    TEST_IMM_OP 49, srai, 0xffffffffffffffff, 0xffffffffdb975320, 31
+    TEST_IMM_OP 50, srai, 0x0000000001fe01fe, 0x00ff00ff00ff00ff, 31
+    TEST_IMM_OP 51, srai, 0x00000000007f807f, 0x00ff00ff00ff00ff, 33
+    TEST_IMM_OP 52, srai, 0x00ff00ff00ff00ff, 0x00ff00ff00ff00ff, 0
+    TEST_IMM_OP 53, srai, 0x00000000aaaaaaaa, 0x5555555555555555, 31
+    TEST_IMM_OP 54, srai, 0x00aaaaaaaaaaaaaa, 0x5555555555555555, 7
+    TEST_IMM_OP 55, srai, 0x0000000055555555, 0x5555555555555555, 32
+    TEST_IMM_OP 56, srai, 0x0000000014006c21, 0x0a003610ba74942e, 31
+    TEST_IMM_OP 57, srai, 0x000000000a003610, 0x0a003610ba74942e, 32
+    TEST_IMM_OP 58, srai, 0x0000000005001b08, 0x0a003610ba74942e, 33
+    TEST_IMM_OP 59, srai, 0x000000002ccd8e5e, 0x599b1cbc21dd6d08, 33
+    TEST_IMM_OP 60, srai, 0x00b336397843bada, 0x599b1cbc21dd6d08, 7
+    TEST_IMM_OP 61, srai, 0x599b1cbc21dd6d08, 0x599b1cbc21dd6d08, 0
+    TEST_IMM_OP 62, srai, 0x000000005985077f, 0x5985077f20eacc18, 32
+    TEST_IMM_OP 63, srai, 0x00000000b30a0efe, 0x5985077f20eacc18, 31
+    TEST_IMM_OP 64, srai, 0x000000002cc283bf, 0x5985077f20eacc18, 33
+    TEST_IMM_OP 65, srai, 0x00824579f9d9af18, 0x4122bcfcecd78c21, 7
+    TEST_IMM_OP 66, srai, 0x00000000824579f9, 0x4122bcfcecd78c21, 31
+    TEST_IMM_OP 67, srai, 0x4122bcfcecd78c21, 0x4122bcfcecd78c21, 0
+    TEST_IMM_OP 68, srai, 0xb6c2f4041d572ad9, 0xb6c2f4041d572ad9, 0
+    TEST_IMM_OP 69, srai, 0xffffffff6d85e808, 0xb6c2f4041d572ad9, 31
+    TEST_IMM_OP 70, srai, 0xffffffffdb617a02, 0xb6c2f4041d572ad9, 33
+    TEST_IMM_OP 71, srai, 0xec94dc7a0beb4f6f, 0xd929b8f417d69edf, 1
+    TEST_IMM_OP 72, srai, 0xd929b8f417d69edf, 0xd929b8f417d69edf, 0
+    TEST_IMM_OP 73, srai, 0xffffffffb25371e8, 0xd929b8f417d69edf, 31
+    TEST_IMM_OP 74, srai, 0xfffffffff0742917, 0xf0742917656c4cb2, 32
+    TEST_IMM_OP 75, srai, 0xffffffffffffffff, 0xf0742917656c4cb2, 63
+    TEST_IMM_OP 76, srai, 0xffe0e8522ecad899, 0xf0742917656c4cb2, 7
+    TEST_IMM_OP 77, srai, 0x00000000767aa7d1, 0x767aa7d13f35684d, 32
+    TEST_IMM_OP 78, srai, 0x3b3d53e89f9ab426, 0x767aa7d13f35684d, 1
+    TEST_IMM_OP 79, srai, 0x00000000ecf54fa2, 0x767aa7d13f35684d, 31
+    TEST_IMM_SRC1_EQ_DEST 80, srai, 0x0000000001fe01fe, 0x00000000ff00ff00, 7
+    TEST 81
+    li x1, 0x00000000ff00ff00
+    srai x0, x1, 7
+    bnez x0, fail
+
+    j pass
+    RVTEST_END

@@ -1,0 +1,91 @@
+# rv64ui: register-immediate xori (generated case list; expected values computed independently)
+    .include "../macros.s"
+
+    RVTEST_BEGIN
+
+    TEST_IMM_OP 2, xori, 0xfffffffffffffeef, 0x0000000000000000, -273
+    TEST_IMM_OP 3, xori, 0x0000000000000555, 0x0000000000000000, 1365
+    TEST_IMM_OP 4, xori, 0x00000000000007fe, 0x0000000000000000, 2046
+    TEST_IMM_OP 5, xori, 0x00000000000007ff, 0x0000000000000001, 2046
+    TEST_IMM_OP 6, xori, 0x0000000000000554, 0x0000000000000001, 1365
+    TEST_IMM_OP 7, xori, 0x0000000000000001, 0x0000000000000001, 0
+    TEST_IMM_OP 8, xori, 0xfffffffffffffff0, 0xffffffffffffffff, 15
+    TEST_IMM_OP 9, xori, 0xfffffffffffff800, 0xffffffffffffffff, 2047
+    TEST_IMM_OP 10, xori, 0xffffffffffffffff, 0xffffffffffffffff, 0
+    TEST_IMM_OP 11, xori, 0x0000000000000557, 0x0000000000000002, 1365
+    TEST_IMM_OP 12, xori, 0x000000000000000d, 0x0000000000000002, 15
+    TEST_IMM_OP 13, xori, 0xfffffffffffffeed, 0x0000000000000002, -273
+    TEST_IMM_OP 14, xori, 0x000000000000000c, 0x0000000000000003, 15
+    TEST_IMM_OP 15, xori, 0x00000000000007fd, 0x0000000000000003, 2046
+    TEST_IMM_OP 16, xori, 0x0000000000000556, 0x0000000000000003, 1365
+    TEST_IMM_OP 17, xori, 0x00000000000007f8, 0x0000000000000007, 2047
+    TEST_IMM_OP 18, xori, 0xfffffffffffffff8, 0x0000000000000007, -1
+    TEST_IMM_OP 19, xori, 0xfffffffffffff807, 0x0000000000000007, -2048
+    TEST_IMM_OP 20, xori, 0x0000000000007fff, 0x0000000000007fff, 0
+    TEST_IMM_OP 21, xori, 0xffffffffffff8110, 0x0000000000007fff, -273
+    TEST_IMM_OP 22, xori, 0x0000000000007ffe, 0x0000000000007fff, 1
+    TEST_IMM_OP 23, xori, 0xffffffffffff87ff, 0xffffffffffff8000, 2047
+    TEST_IMM_OP 24, xori, 0xffffffffffff8000, 0xffffffffffff8000, 0
+    TEST_IMM_OP 25, xori, 0xffffffffffff87fe, 0xffffffffffff8000, 2046
+    TEST_IMM_OP 26, xori, 0xffffffff800007ff, 0x000000007fffffff, -2048
+    TEST_IMM_OP 27, xori, 0x000000007ffff801, 0x000000007fffffff, 2046
+    TEST_IMM_OP 28, xori, 0x000000007ffffff0, 0x000000007fffffff, 15
+    TEST_IMM_OP 29, xori, 0xffffffff8000000f, 0xffffffff80000000, 15
+    TEST_IMM_OP 30, xori, 0x000000007ffffeef, 0xffffffff80000000, -273
+    TEST_IMM_OP 31, xori, 0xffffffff800007fe, 0xffffffff80000000, 2046
+    TEST_IMM_OP 32, xori, 0x0000000080000555, 0x0000000080000000, 1365
+    TEST_IMM_OP 33, xori, 0x000000008000000f, 0x0000000080000000, 15
+    TEST_IMM_OP 34, xori, 0x0000000080000001, 0x0000000080000000, 1
+    TEST_IMM_OP 35, xori, 0xffffffff000007ff, 0x00000000ffffffff, -2048
+    TEST_IMM_OP 36, xori, 0xffffffff00000000, 0x00000000ffffffff, -1
+    TEST_IMM_OP 37, xori, 0x00000000fffff801, 0x00000000ffffffff, 2046
+    TEST_IMM_OP 38, xori, 0x7ffffffffffffff0, 0x7fffffffffffffff, 15
+    TEST_IMM_OP 39, xori, 0x7fffffffffffffff, 0x7fffffffffffffff, 0
+    TEST_IMM_OP 40, xori, 0x7ffffffffffff800, 0x7fffffffffffffff, 2047
+    TEST_IMM_OP 41, xori, 0x800000000000000f, 0x8000000000000000, 15
+    TEST_IMM_OP 42, xori, 0x80000000000007fe, 0x8000000000000000, 2046
+    TEST_IMM_OP 43, xori, 0x8000000000000001, 0x8000000000000000, 1
+    TEST_IMM_OP 44, xori, 0x123456789abcdef0, 0x123456789abcdef0, 0
+    TEST_IMM_OP 45, xori, 0xedcba9876543210f, 0x123456789abcdef0, -1
+    TEST_IMM_OP 46, xori, 0x123456789abcd90f, 0x123456789abcdef0, 2047
+    TEST_IMM_OP 47, xori, 0x000000002468acdf, 0xffffffffdb975320, -1
+    TEST_IMM_OP 48, xori, 0xffffffffdb975320, 0xffffffffdb975320, 0
+    TEST_IMM_OP 49, xori, 0xffffffffdb9754df, 0xffffffffdb975320, 2047
+    TEST_IMM_OP 50, xori, 0x00ff00ff00ff0700, 0x00ff00ff00ff00ff, 2047
+    TEST_IMM_OP 51, xori, 0xff00ff00ff00f8ff, 0x00ff00ff00ff00ff, -2048
+    TEST_IMM_OP 52, xori, 0x00ff00ff00ff05aa, 0x00ff00ff00ff00ff, 1365
+    TEST_IMM_OP 53, xori, 0xaaaaaaaaaaaaabba, 0x5555555555555555, -273
+    TEST_IMM_OP 54, xori, 0x5555555555555554, 0x5555555555555555, 1
+    TEST_IMM_OP 55, xori, 0x5555555555555000, 0x5555555555555555, 1365
+    TEST_IMM_OP 56, xori, 0x544fd851fd93328e, 0x544fd851fd933570, 2046
+    TEST_IMM_OP 57, xori, 0xabb027ae026cca8f, 0x544fd851fd933570, -1
+    TEST_IMM_OP 58, xori, 0x544fd851fd93328f, 0x544fd851fd933570, 2047
+    TEST_IMM_OP 59, xori, 0x5fe17d105f811601, 0xa01e82efa07eee01, -2048
+    TEST_IMM_OP 60, xori, 0x5fe17d105f8111fe, 0xa01e82efa07eee01, -1
+    TEST_IMM_OP 61, xori, 0x5fe17d105f8110ee, 0xa01e82efa07eee01, -273
+    TEST_IMM_OP 62, xori, 0xed79adedf77052f4, 0x12865212088fad0b, -1
+    TEST_IMM_OP 63, xori, 0xed79adedf770550b, 0x12865212088fad0b, -2048
+    TEST_IMM_OP 64, xori, 0x12865212088fa85e, 0x12865212088fad0b, 1365
+    TEST_IMM_OP 65, xori, 0xe26d43a6577f8120, 0x1d92bc59a8807920, -2048
+    TEST_IMM_OP 66, xori, 0x1d92bc59a8807edf, 0x1d92bc59a8807920, 2047
+    TEST_IMM_OP 67, xori, 0x1d92bc59a8807c75, 0x1d92bc59a8807920, 1365
+    TEST_IMM_OP 68, xori, 0x332d1b53a6855531, 0x332d1b53a6855064, 1365
+    TEST_IMM_OP 69, xori, 0xccd2e4ac597aaf9b, 0x332d1b53a6855064, -1
+    TEST_IMM_OP 70, xori, 0x332d1b53a685579a, 0x332d1b53a6855064, 2046
+    TEST_IMM_OP 71, xori, 0xa20fa45e16726a04, 0xa20fa45e16726dfa, 2046
+    TEST_IMM_OP 72, xori, 0xa20fa45e167268af, 0xa20fa45e16726dfa, 1365
+    TEST_IMM_OP 73, xori, 0xa20fa45e16726dfa, 0xa20fa45e16726dfa, 0
+    TEST_IMM_OP 74, xori, 0x0bf8de3885dcc440, 0xf40721c77a233bbf, -1
+    TEST_IMM_OP 75, xori, 0x0bf8de3885dcc3bf, 0xf40721c77a233bbf, -2048
+    TEST_IMM_OP 76, xori, 0xf40721c77a233c40, 0xf40721c77a233bbf, 2047
+    TEST_IMM_OP 77, xori, 0x39e911fde48debbe, 0x39e911fde48dec40, 2046
+    TEST_IMM_OP 78, xori, 0x39e911fde48debbf, 0x39e911fde48dec40, 2047
+    TEST_IMM_OP 79, xori, 0xc616ee021b721440, 0x39e911fde48dec40, -2048
+    TEST_IMM_SRC1_EQ_DEST 80, xori, 0x00000000ff00ff07, 0x00000000ff00ff00, 7
+    TEST 81
+    li x1, 0x00000000ff00ff00
+    xori x0, x1, 7
+    bnez x0, fail
+
+    j pass
+    RVTEST_END
