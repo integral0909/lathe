@@ -134,7 +134,7 @@ impl Machine {
             Op::Mulhsu => alu!(((a as i64 as i128).wrapping_mul(b as i128) >> 64) as u64),
             Op::Mulhu => alu!(((a as u128 * b as u128) >> 64) as u64),
             Op::Div => alu!(if b == 0 { u64::MAX } else { (a as i64).wrapping_div(b as i64) as u64 }),
-            Op::Divu => alu!(if b == 0 { u64::MAX } else { a / b }),
+            Op::Divu => alu!(a.checked_div(b).unwrap_or(u64::MAX)),
             Op::Rem => alu!(if b == 0 { a } else { (a as i64).wrapping_rem(b as i64) as u64 }),
             Op::Remu => alu!(if b == 0 { a } else { a % b }),
             Op::Mulw => alu!(sext32(a.wrapping_mul(b))),
@@ -144,7 +144,7 @@ impl Machine {
             }
             Op::Divuw => {
                 let (x, y) = (a as u32, b as u32);
-                alu!(if y == 0 { u64::MAX } else { sext32((x / y) as u64) })
+                alu!(x.checked_div(y).map_or(u64::MAX, |q| sext32(q as u64)))
             }
             Op::Remw => {
                 let (x, y) = (a as i32, b as i32);

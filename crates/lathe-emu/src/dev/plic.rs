@@ -43,10 +43,10 @@ impl Plic {
         let mut best = 0;
         let mut best_prio = self.threshold[ctx];
         let cand = self.pending & self.enable[ctx];
-        for id in 1..NSOURCES {
-            if cand & (1 << id) != 0 && self.priority[id] > best_prio {
+        for (id, &prio) in self.priority.iter().enumerate().take(NSOURCES).skip(1) {
+            if cand & (1 << id) != 0 && prio > best_prio {
                 best = id as u32;
-                best_prio = self.priority[id];
+                best_prio = prio;
             }
         }
         best

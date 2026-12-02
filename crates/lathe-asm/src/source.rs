@@ -541,7 +541,7 @@ mod tests {
         p.file(Path::new("dir/main.s"), None);
         assert!(p.errors.is_empty());
         assert_eq!(p.out.len(), 2);
-        assert_eq!(&*p.out[0].loc.file, "dir/inc.s");
+        assert_eq!(Path::new(&*p.out[0].loc.file), Path::new("dir/inc.s"));
     }
 
     #[test]
