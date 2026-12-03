@@ -215,7 +215,8 @@ impl Machine {
         self.next_event = self.cycle;
     }
 
-    /// Forget the cached instruction-fetch translation.
+    /// Invalidates the cached fetch-page translation, so the next fetch
+    /// walks the page table again.
     #[inline]
     pub fn flush_fetch(&mut self) {
         self.fetch_vpage = 1;
